@@ -1,0 +1,75 @@
+{
+  "Graph Database": {
+    "Edges": [
+      "1 -> 2",
+      "1 -> 3",
+      "2 -> 3",
+      "2 -> 4",
+      "4 -> 1", 
+      "3 -> 5", 
+      "5 -> 6"
+    ]
+  },
+  "Attributes": {
+    "1": {
+      "age": 20,
+      "name": "John",
+      "hobby": "Reading"
+    },
+    "2": {
+      "age": 25,
+      "name": "Alice",
+      "hobby": "Reading"
+    },
+    "3": {
+      "age": 35,
+      "name": "Li",
+      "hobby": "Painting"
+    },
+    "4": {
+      "age": 40,
+      "name": "Eve",
+      "hobby": "Swimming"
+    },
+    "5": {
+      "age": 43,
+      "name": "Paul",
+      "hobby": "Swimming"
+    }, 
+    "6": {
+      "age": 41,
+      "name": "Jan",
+      "hobby": "Painting"
+    }
+  },
+  "Automaton": {
+    "Initial State": 1,
+    "Transitions": [
+      {
+        "from": 1,
+        "to": 2,
+        "formula": "(assert(> age 15))"
+      },
+      {
+        "from": 2,
+        "to": 2,
+        "formula": "(assert(and (> p1 age)(> age p2)))"
+      },
+      {
+        "from": 2,
+        "to": 3,
+        "formula": "(assert(= name \"John\"))"
+      }, 
+      {
+        "from": 3,
+        "to": 3,
+        "formula": "(assert  (= p1 p1))"
+      }
+    ],
+    "Final States": [3]
+  },
+  "Global Variables": {
+    "p1": "Real",
+    "p2": "Real"
+  }
+}

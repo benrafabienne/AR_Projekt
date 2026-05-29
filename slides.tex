@@ -1,0 +1,247 @@
+\documentclass[11pt]{beamer}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usetheme{default}
+\usepackage{tikz}
+\usetikzlibrary{automata, positioning}
+\usepackage{graphicx}
+\begin{document}
+	%\author{}
+	\title{Automated Reasoning Project}
+	\subtitle{Querying graph databases}
+	\author{Heyang Li}
+	\logo{\includegraphics[width=2cm, height=2cm]{logo.jpg}}
+	\institute{RPTU - Kaiserslautern}
+	%\date{}
+	%\subject{}
+	%\setbeamercovered{transparent}
+	%\setbeamertemplate{navigation symbols}{}
+	\begin{frame}[plain]
+		\maketitle
+
+	\end{frame}
+	\begin{frame}
+		\frametitle{Schedule}
+		\begin{itemize}
+			\item  Project Release: 2026-May-18th
+			\item  Q&A Session: 2026-May-26th from 15:45-17:15 at 34-420
+			\item  Project Submission Deadline: 2026-June-6th 23:59
+			\item  Interview of Codes: by appointment between 2026-June-8th and 2026-June-12th
+			\end{itemize}
+	\end{frame}
+
+	
+	\begin{frame}
+		\frametitle{Can automated reasoning help with "automated reasoning"?}	
+		\begin{itemize}
+			\item \textbf{Compiling-Time Optimization} SMT-Solver-Assisted Formal Integer Analysis for LLM Kernel Development
+			\item \textbf{Provide `Oracles'} LLM can always make mistakes `even if' it is pretty simple: `9.11 > 9.9' for ChatGPT-4o.
+		\end{itemize}	
+	\end{frame}
+
+	\begin{frame}
+		\frametitle{Querying graph databases with data constraints}
+		\centering
+	\includegraphics[scale=0.5]{icrawl.png}
+	
+	\footnote{iCrawl: A Visual High Interaction Web Crawler}
+	\end{frame}
+
+	\begin{frame}
+	\frametitle{Reminder: Graphs}
+	\centering
+	\begin{tikzpicture}
+	% Graph
+	\node[circle,draw] (1) at (0,0) {1};
+	\node[circle,draw] (2) at (3,0) {2};
+	\node[circle,draw] (3) at (1.5,2.5) {3};
+	
+	\draw[->] (1) -- (2);
+	\draw[->] (2) -- (3);
+	\draw[->] (3) -- (1);
+	
+\end{tikzpicture}
+\begin{block}{Graph Definition}
+	\begin{itemize}
+		\item Vertices: $V = \{1,2,3\}$
+		\item Edges: $E = \{(1,2), (2,3), (3,1)\}$
+		\item Path: $\pi = 1 2 3 1$ 
+	\end{itemize}
+\end{block}
+\end{frame}
+
+	\begin{frame}
+	\frametitle{Graphs with Attributes}
+	\centering
+	\begin{tikzpicture}
+	% Graph
+	\node[circle,draw] (1) at (0,0) {1};
+	\node[circle,draw] (2) at (3,0) {2};
+	\node[circle,draw] (3) at (1.5,2.5) {3};
+	
+	\draw[->] (1) -- (2);
+	\draw[->] (2) -- (3);
+	\draw[->] (3) -- (1);
+	
+	% Attributes
+	\node[right=3cm of 3](4) {Attributes:};
+	\node[below=0.1cm of 4] {
+		\begin{tabular}{|c|c|c|}
+			\hline
+			Node & Age & Name \\
+			\hline
+			1 & 30 & John \\
+			2 & 25 & Alice \\
+			3 & 35 & Bob \\
+			\hline
+		\end{tabular}
+	};
+	
+\end{tikzpicture}
+\begin{block}{Definition}
+	\begin{itemize}
+		\item Attributes: $\texttt{Attr} = \{\text{Age, Name}\}$
+		\item Values: $\texttt{Val} \subseteq \Sigma^* \cup \mathbb{R}$
+		\item Evaluation: $\nu: V \times \texttt{Attr} \to \texttt{Val}$
+	\end{itemize}
+\end{block}
+\pause
+\begin{block}{Example}
+	\begin{itemize}
+		\item $\nu(1,\text{Age}) = 30$
+		\item $\nu(1,\text{Name}) = \text{John}$
+		\end{itemize}
+\end{block}
+\end{frame}
+
+	\begin{frame}
+	\frametitle{Graph Query Automaton}
+	\centering
+\begin{tikzpicture}[->,shorten >=1pt,auto,node distance=4.5cm]
+	\tikzstyle{every state}=[fill=none,draw=black,text=black]
+	
+	\node[state,initial, accepting] (1)                    {$q_1$};
+	\node[state, accepting]         (2) [right of=1]       {$q_2$};
+	
+	\path (1) edge [loop above]   node {age $<$ $p_1$} (1)
+	edge              node {name ='John'} (2);
+\end{tikzpicture}
+	\begin{block}{Definition}
+		\begin{itemize}
+			\item Automaton: $\mathcal{A} = (\mathcal{X}, Q, \Delta, q_0, F)$ 
+			\item Variables: $\mathcal{X} = \texttt{Attr} \cup \mathbb{P}$
+			\item Finite set of states $Q = \{1,2\}$
+			\item Initial state $q_0$
+			\item Set of final states $F = \{1,2\}$
+			\item Transitions: $\Delta \subseteq Q \times T(\mathcal{X}) \times Q$
+			\begin{itemize}
+				\item $(q_1, \text{age} < p_1, q_1) \in \Delta$
+				\item $(q_1, \text{name} = \text{John}, q_2) \in \Delta$
+			\end{itemize}
+		
+		\end{itemize}
+	\end{block}
+\end{frame}
+
+	\begin{frame}
+	\frametitle{Graph Query Automaton}
+\begin{align*}
+	\phi &::= \phi \land\ \phi \\
+	&\mid x = c_{str} \\
+	&\mid t_{ar} \sim t_{ar}\\
+	t_{ar} &::= \Sigma_i a_i z_i \\
+	\\
+\end{align*}
+\begin{itemize}
+	\item $\sim \;\in \{=,<,>,\geq, \leq\}$
+	\item $x$ are Variables from $\texttt{Attr}$ that map to a string value
+	\item  $c_{str}$ is a string constant
+	\item $z_i$ are variables from $\texttt{Attr}$ that map to a real value or are from the set of global variables $\mathbb{P}$ or are constants in $\mathbb{R}$ 
+\end{itemize}
+\end{frame}
+
+	\begin{frame}
+	\frametitle{Regular Path Query Problem}
+
+
+ Given $\mathcal{A}, G, \texttt{Attr}, \texttt{Val}, \nu$ and two vertices $s,t \in V$ does there
+  exists a path in the graph $s = v_0 v_1\dots v_k = t$ such that the automaton has an accepting run?
+ 
+ 
+ \pause
+ 
+ \textbf{Accepting Run}:
+ $q_0 \xrightarrow{\phi_1}q_1 \xrightarrow{\phi_2} \dots \xrightarrow{\phi_{k}} q_k \in F$, such that $\sigma(\phi_i)$ is satisfied for a valuation of the global variables and for each $i \in \{1,\dots, k\}$, where $\sigma$ is a substitution function, replacing each variable in $\phi_i$ from \texttt{Attr} by the value of the destination vertex in the graph, $\nu(v_{i})$. 
+
+\end{frame}
+
+\begin{frame}
+\begin{minipage}[t]{0.44\textwidth}
+	\centering
+\begin{tikzpicture}[->,shorten >=1pt,auto,node distance=3.5cm,scale=0.2]
+	\tikzstyle{every state}=[fill=none,draw=black,text=black]
+	
+	\node[state,initial, accepting] (1)                    {$q_1$};
+	\node[state, accepting]         (2) [right of=1]       {$q_2$};
+	
+	\path (1) edge [loop above]   node {age $<$ $p_1$} (1)
+	edge              node {name ='John'} (2);
+\end{tikzpicture}
+\end{minipage}
+\begin{minipage}[t]{0.35\textwidth}
+\begin{tikzpicture}[scale=0.4]
+	% Graph
+	\node[circle,draw] (1) at (0,0) {1};
+	\node[circle,draw] (2) at (3,0) {2};
+	\node[circle,draw] (3) at (1.5,2.5) {3};
+	
+	\draw[->] (1) -- (2);
+	\draw[->] (2) -- (3);
+	\draw[->] (3) -- (1);
+	
+	% Attributes
+	\node[right=2cm of 3](4) {Attributes:};
+	\node[below=0.1cm of 4] {
+		\begin{tabular}{|c|c|c|}
+			\hline
+			Node & Age & Name \\
+			\hline
+			1 & 30 & John \\
+			2 & 25 & Alice \\
+			3 & 35 & Bob \\
+			\hline
+		\end{tabular}
+	};
+	
+\end{tikzpicture}
+\end{minipage}
+	\begin{block}{Example}
+		\begin{itemize}			
+			\item Path: 1231 for $p_1 = 36$
+			\item Word in Automaton: $(25, \text{'Alice'})(35, \text{'Bob'})(30, \text{'John'})$
+			\item Formula to check: $25 < p_1 \land 35 < p_1 \land \text{name} = \text{'John'}$
+		\end{itemize}
+	\end{block}
+\end{frame}
+
+\begin{frame}
+	\frametitle{Tasks}
+	\begin{enumerate}
+	\item<1> \textbf{Check Path Existence in Graph:} Does there exist a path from $s$ to $t$ in $G$?
+	\item<2> \textbf{Check Path Satisfaction with Query:} Does there exist a path from $s$ to $t$ in $G$ that satisfies the query defined by the automaton?
+	\item<3> \textbf{Optimize:} Instead of accumulating all formulas, one can remove redundant ones, for example if the formula $p_1 < 6 \land p_1 <7$ is accumulated, then only one upper bound is necessary. 
+	% In detail, can you improve the procedure from task 2 such that at most $2n$ formulas are saved per graph vertex and automaton state, where $n$ is the number of atomic formulas in the automatons transitions.
+\end{enumerate}
+\end{frame}
+
+\begin{frame}
+	\frametitle{Pass Criteria:} 
+	You need to finish the project in groups of at most 2 people. \pause You may \textbf{not} do \textbf{vibe coding}!
+	\begin{itemize}
+	\item If you pass all public tests and pass the interview, you will get 60\% of the points.
+	\item There will be some private tests. If you pass all private tests, you will get the remaining 40\% of the points.
+	\item There will be bonus tests for the third task on large graph, around 50 nodes and 100 edges, if you can solve it within the assigned thereshold, then you will get 10\% bonus points.
+\end{itemize}
+\end{frame}
+\end{document}

@@ -1,0 +1,143 @@
+\documentclass{article}
+\usepackage{enumitem}
+\usepackage{tikz}
+\usetikzlibrary{automata, positioning}
+\usepackage{amsmath}
+\usepackage{amsfonts}
+\usepackage{mathtools}
+
+\title{Querying graph databases}
+\author{Heyang Li}
+
+
+\begin{document}
+	
+	\maketitle
+
+	
+\subsection*{Requirements}
+\begin{itemize}
+	\item The deadline is \textbf{2026-June-6th 23:59}
+	\item You may work in groups of up to 2 people. If you work in a group, both of you will get the same grade. You can also work alone if you want.
+	\item You need to submit a zip file to OLAT, you need to make sure your code can be run by \verb|python3 main.py| 
+	You also need to include a README file in your zip file, which contains the names of the group members and a brief description of your solution.
+\end{itemize}
+	
+\subsection*{Problem Overview}
+Please pull the code from the repository \\\verb|https://arg-git.informatik.uni-kl.de/pub/ar-ss26-project|
+
+\paragraph{Graph Database} A directed graph is a tuple $G = (V,E)$ where $V$ is the set of vertices and $E \subseteq V \times V$ is the set of edges. A path $\pi$ is an alternating sequences of vertices $\pi := v_1v_2\dots v_n$ such that $v_i \in V$ and $e_j = (v_j,v_{j+1}) \in E$ for all $i \in \{1,\dots,n\}$ and $j \in \{1, \dots ,n-1\}$.
+Additionally, we define set of finite attributes named \texttt{Attr}, and a function $\nu$ which maps from node and attribute to a value: $\nu : V \times \texttt{Attr} \to \texttt{Val}$ where \texttt{Val} $\subseteq \Sigma^* \cup \mathbb{R}$ is a set of possible values $\texttt{Attr}$ can take, usually either a string or a real value (In this case $\Sigma$ is all unicode letters). Figure \ref{fig:graph_attributes_automaton} shows one example of such a graph. The set of vertices is $V = \{1,2,3\}$ and $E = \{(1,2),(2,3),(3,1)\}$. \texttt{Attr} = \{Age, Name\} and $\nu(1, \text{Age}) = 30$.
+
+		\begin{figure}
+	\centering
+	\begin{tikzpicture}
+		% Graph
+		\node[circle,draw] (1) at (0,0) {1};
+		\node[circle,draw] (2) at (3,0) {2};
+		\node[circle,draw] (3) at (1.5,2.5) {3};
+		
+		\draw[->] (1) -- (2);
+		\draw[->] (2) -- (3);
+		\draw[->] (3) -- (1);
+		
+		% Attributes
+		\node[right=3cm of 3](4) {Attributes:};
+		\node[below=0.1cm of 4] {
+			\begin{tabular}{|c|c|c|}
+				\hline
+				Node & Age & Name \\
+				\hline
+				1 & 30 & John \\
+				2 & 25 & Alice \\
+				3 & 35 & Bob \\
+				\hline
+			\end{tabular}
+		};
+		
+	\end{tikzpicture}
+	\caption{Graph, Attributes}
+	\label{fig:graph_attributes_automaton}
+\end{figure}	
+
+\paragraph{Query Automaton} A graph query automaton $\mathcal{A} = (\mathcal{X}, Q, \Delta, q_0, F)$ with a graph $G$ and set of \texttt{Attr}, \texttt{Val} and $\nu$ is a tuple where $Q$ is a finite set of states, $\Delta \subseteq Q \times T(\mathcal{X}) \times Q$ is the transition function, $q_0$ is the initial state and $F$ is the set of final states. The set of variables is $\mathcal{X} = \texttt{Attr} \cup \mathbb{P}$ where  $\mathbb{P}$ is a set of global real valued variables and the variables from \texttt{Attr} to their corresponding type of \texttt{Val}. The transitions of the automaton are formulas of the following form, where $x$ are variables from $\texttt{Attr}$ that map to a string value, $c_{str}$ is a string constant, $z_i$ are variables from $\texttt{Attr}$ that map to a real value or are from the set of global variables $\mathbb{P}$ or are constants in $\mathbb{R}$. All $a_i$ are real valued coefficients and $\sim \;\in \{=,<,>,\geq, \leq\}$:
+
+\begin{align*}
+	\phi &::= \phi \land\ \phi \\
+	&\mid x = c_{str} \\
+	&\mid t_{ar} \sim t_{ar}\\
+	t_{ar} &::= \Sigma_i a_i z_i \\
+	\\
+\end{align*}
+
+
+\paragraph{Regular Path Query Problem}  For $G = \left(\mathcal{A}, G, \texttt{Attr}, \texttt{Val}, \nu\right)$ and two vertices $s,t \in V$,
+ does there exists a path in the graph $s = v_0 v_1\dots v_k = t$ such that the automaton has an accepting run, 
+
+i.e., there exists a sequence of transitions in the automaton 
+\[q_0 \xrightarrow{\phi_1}q_1 \xrightarrow{\phi_2} \dots \xrightarrow{\phi_{k}} q_k \in F\]
+
+such that $\sigma(\phi_i)$ is satisfied for a valuation of the global variables and for each $i \in \{1,\dots, k\}$, 
+
+where $\sigma$ is a substitution function, replacing each variable in $\phi_i$ from \texttt{Attr} by the value of the destination vertex in the graph, $\nu(v_{i})$. 
+
+	\subsection*{Example}
+Consider the graph, attributes and automaton shown in Figure \ref{fig:graph_attributes_automaton} and \ref{fig:automaton} (This corresponds to example1.json in the source code). The variable $p_1$ is a global variable. The graph has two different attributes, \emph{'Age'} and \emph{'Name'}. A path in the graph would be $1231$.  One path that satisfies the query is the path $1231$ in the graph with the valuation of  $p_1 = 36$  corresponding to the word in the automaton $(25, \text{'Alice'})(35, \text{'Bob'})(30, \text{'John'})$ where the first element in the tuple corresponds to the 'Age' value and the second element corresponds to the 'Name' value.
+
+
+\begin{figure}
+	\centering
+	\begin{tikzpicture}[->,shorten >=1pt,auto,node distance=4.5cm]
+		\tikzstyle{every state}=[fill=none,draw=black,text=black]
+		
+		\node[state,initial, accepting] (1)                    {$q_1$};
+		\node[state, accepting]         (2) [right of=1]       {$q_2$};
+		
+		\path (1) edge [loop above]   node {age $<$ $p_1$} (1)
+		edge              node {name ='John'} (2);
+	\end{tikzpicture}
+	\caption{Automaton with 2 states and transitions labeled age $<$ 1 and name ='John'}
+	\label{fig:automaton}
+\end{figure}
+
+	\subsection*{Input Data}
+
+The data is structured in JSON format. The information about the graph includes node connectivity via edges and the attributes associated with each node. Moreover, the automaton is part of the JSON file, encoding initial state, transitions, and final states. A parser of such a file is included in the code.
+
+
+	\subsection*{Tasks}
+	\begin{enumerate}
+		\item \textbf{Check Path Existence in Graph:} \\Implement the method \verb|get_paths| in \verb|util.py| to determine if there exists a path from a given source node to a target node in the graph.
+		\item \textbf{Check Path Satisfaction with Query:}  \\Implement the method  {\small\verb|query_with_naive_algorithm|} in \verb|util.py| to check if there exists a path from a source node $s$ to a target node $t$ in the graph that satisfies the query defined by the automaton. For this do a search from the starting vertex in the graph and accumulate all formulas from the automaton path for each graph vertex and evaluate (based on the attributes). Note, that contrary to standard DFS/BFS vertices may be revisited with different path formulas.
+		\item \textbf{Optimize:} \\ Instead of accumulating all formulas, one can remove redundant ones, for example if the formula $p_1 < 6 \land p_1 <7$ is accumulated, then only one upper bound is necessary. In detail, can you improve the procedure from task 2 such that at most $2n$ formulas are saved per graph vertex and automaton state, where $n$ is the number of atomic formulas in the automatons transitions.
+	You need to finish this task by implementing the method \verb|query_with_macro_state| in \verb|util.py|.
+	\end{enumerate}
+Hints for the third task: work with macro states over graph vertices and automaton states, and avoid saving redundant information.
+
+
+\paragraph{Hints:}
+\begin{itemize}
+\item You can use your own code to solve the problem, but \emph{do not import other libraries and change the base code}.
+\item  There is a rudimentary parser given in the code with some data structures and examples how to use z3 for example.
+\item First part of the task is to implement a search for the graph, suitable implementations are depth-first search or breadth-first search. You may 
+visit a node repeatedly. 
+\end{itemize} 
+
+\subsection*{Grading:} 
+\begin{itemize}
+	\item If you pass all tests in the \verb|test_util.py| file, you will get 60\% of the points.
+	\item There will be some private tests. If you pass all private tests, you will get the remaining 40\% of the points.
+	\item There will be bonus tests for the third task on large graph, around 50 nodes and 100 edges, if you can solve it in less than 10 seconds 
+	on the computer with 32 GB RAM and 6th Intel i5 CPU, then you will get 10\% bonus points.
+\end{itemize}
+	
+\subsection*{Interview}
+You need to pass the \emph{mandatory} interview to pass this project. You need 
+to understand the code you have written and be able to explain it. You also need to be able to 
+explain the optimizations by example. The interview will be conducted by Heyang Li. 
+
+\subsection*{Run Project}
+You need to create a virtual environment by \verb|python3 -m venv .venv|, and then activate it by \verb|source .venv/bin/activate|. After that you can install the requirements by \verb|pip install -r requirements.txt|. 
+The project can be run by \verb|python3 main.py|, and the tests can be run by \verb|pytest test_util.py|.
+
+\end{document}
